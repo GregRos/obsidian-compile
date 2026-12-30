@@ -48,13 +48,26 @@ function run(...args: string[]) {
 vi.setConfig({ testTimeout: 30_000 })
 
 /** Runs `watch` while `use` runs, passing it a function that gets the output. */
-async function watching(args: string[], use: (log: () => string) => unknown) {
-    const child = spawn(process.execPath, [cli, "watch", vault, ...args])
+async function watching(
+    args: string[],
+    use: (log: () => string) => unknown,
+    nodeArgs: string[] = []
+) {
+    const child = spawn(process.execPath, [
+        ...nodeArgs,
+        cli,
+        "watch",
+        vault,
+        ...args
+    ])
     const exited = once(child, "exit")
     let output = ""
     child.stderr.on("data", data => (output += data))
     try {
-        await vi.waitFor(() => expect(output).toContain("Watching"), 10_000)
+        await vi.waitFor(
+            () => expect(output).toMatch(/Compiled|problem/),
+            10_000
+        )
         await use(() => output)
     } finally {
         child.kill()
@@ -180,8 +193,8 @@ test.each([[[]], [["nope", "."]], [["build"]], [["watch"]]])(
 
 test("doesn't touch output that hasn't changed", async () => {
     await write({ "a.x.md": "hi" })
-    expect((await run("build", vault)).stderr).toContain("1 changed")
-    expect((await run("build", vault)).stderr).toContain("0 changed")
+    expect((await run("build", vault)).stderr).toContain("Compiled 1 note to")
+    expect((await run("build", vault)).stderr).toContain(" | 0 changes")
 })
 
 test("watch rebuilds when a source changes, but not on its own output", async () => {
@@ -213,6 +226,35 @@ test("watch keeps going after problems", async () => {
         )
     })
 })
+
+test.each([1000, 20])(
+    "watch replaces the last message in a terminal %i columns wide",
+    async columns => {
+        const setup = `process.stderr.isTTY=true;process.stderr.columns=${columns}`
+        const terminal = ["--import", `data:text/javascript,${setup}`]
+        const first = `Compiled 1 note to ${vault} | 1 change`
+        const rows = Math.ceil(first.length / columns)
+        for (const [args, separator] of [
+            [[], `\n\x1b[${rows}A\x1b[0J`],
+            [["--verbose"], "\n"]
+        ] as const) {
+            await rm(vault, { recursive: true, force: true })
+            await write({ "a.x.md": "one" })
+            await watching(
+                [...args],
+                async log => {
+                    await write({ "a.x.md": "two" })
+                    await vi.waitFor(
+                        () =>
+                            expect(log()).toContain(first + separator + first),
+                        10_000
+                    )
+                },
+                terminal
+            )
+        }
+    }
+)
 
 test("watch rejects bad usage instead of waiting", async () => {
     await write({ "a.md": "hi" })

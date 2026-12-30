@@ -2,6 +2,7 @@ import { watch } from "chokidar"
 import { once } from "node:events"
 import { existsSync, type Stats } from "node:fs"
 import { relative, sep } from "node:path"
+import { clearScreenDown, moveCursor } from "node:readline"
 
 const debounceMs = 200
 
@@ -19,22 +20,46 @@ function isGenerated(path: string) {
     return existsSync(path.replace(/\.md$/, ".x.md"))
 }
 
-function report(error: unknown) {
-    console.error(error instanceof Error ? error.message : error)
+export type Log = (message: string) => void
+
+/** Prints messages to stderr. In a terminal, each one replaces the last. */
+export function createReplacingLog(): Log {
+    const { stderr } = process
+    let last: string[] = []
+    return message => {
+        if (stderr.isTTY) {
+            const rows = last.map(line =>
+                Math.max(1, Math.ceil(line.length / (stderr.columns || 80)))
+            )
+            moveCursor(stderr, 0, -rows.reduce((a, b) => a + b, 0))
+            clearScreenDown(stderr)
+        }
+        console.error(message)
+        last = message.split("\n")
+    }
 }
 
 /**
  * Runs `build` now, and again whenever a note in the vault changes. Builds never
- * overlap. If the first one throws, watching stops. Later errors are printed.
+ * overlap. If the first one throws, watching stops. Later errors are logged.
  */
-export async function watchVault(root: string, build: () => Promise<unknown>) {
+export async function watchVault(
+    root: string,
+    build: () => Promise<unknown>,
+    log: Log
+) {
+    const report = (error: unknown) =>
+        log(error instanceof Error ? error.message : String(error))
     const watcher = watch(root, {
         ignoreInitial: true,
         ignored: (path, stats) => isIgnored(relative(root, path), stats)
     })
     let timer: NodeJS.Timeout | undefined
     // Watching starts before the first build, so no change is missed.
-    let queue = once(watcher, "ready").then(build)
+    let queue = once(watcher, "ready").then(() => {
+        console.error(`Watching ${root} for changes`)
+        return build()
+    })
     watcher.on("error", report)
     watcher.on("all", (event, path) => {
         if (event === "addDir" || event === "unlinkDir") return
@@ -52,5 +77,4 @@ export async function watchVault(root: string, build: () => Promise<unknown>) {
         await watcher.close()
         throw error
     }
-    console.error(`Watching ${root} for changes`)
 }

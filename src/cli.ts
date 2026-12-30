@@ -5,7 +5,7 @@ import { parseArgs } from "node:util"
 import type { CompiledNote } from "./compile.js"
 import { CompileError } from "./errors.js"
 import { Vault } from "./vault.js"
-import { watchVault } from "./watch.js"
+import { createReplacingLog, watchVault, type Log } from "./watch.js"
 
 const usage = `Usage: obsidian-compile <command> <vault> [notes...] [options]
 
@@ -25,6 +25,7 @@ Options:
       --check            Report problems without writing anything
       --ignore <glob>    Leave out matching notes (repeatable)
       --tag-suffix <s>   Wrap embeds of notes whose name ends with <s> in a tag
+  -v, --verbose          Keep earlier messages when watching
   -h, --help             Show this message`
 
 class UsageError extends Error {}
@@ -39,6 +40,7 @@ function parseCommand() {
                 stdout: { type: "boolean" },
                 ignore: { type: "string", multiple: true },
                 "tag-suffix": { type: "string" },
+                verbose: { type: "boolean", short: "v" },
                 help: { type: "boolean", short: "h" }
             }
         })
@@ -84,6 +86,10 @@ async function writeIfChanged(path: string, text: string) {
     return true
 }
 
+function count(amount: number, noun: string) {
+    return `${amount} ${noun}${amount === 1 ? "" : "s"}`
+}
+
 type Options = ReturnType<typeof parseCommand>["values"]
 
 async function run(): Promise<number> {
@@ -118,22 +124,26 @@ async function run(): Promise<number> {
     const info = await stat(root).catch(() => undefined)
     if (!info?.isDirectory()) throw new UsageError(`Not a folder: ${root}`)
 
-    if (command === "build") return build(root, targets, values)
-    await watchVault(root, () => build(root, targets, values))
+    if (command === "build") {
+        return build(root, targets, values, console.error)
+    }
+    const log = values.verbose ? console.error : createReplacingLog()
+    await watchVault(root, () => build(root, targets, values, log), log)
     return 0
 }
 
 async function build(
     root: string,
     targets: readonly string[],
-    values: Options
+    values: Options,
+    log: Log
 ): Promise<number> {
     const beside = values.out == null && !values.check && !values.stdout
     const vault = await Vault.load(root, { ignore: values.ignore })
     const sources = vault.notes.filter(note => !beside || note.isTemplate)
     if (!targets.length && !sources.length) {
         const kind = beside ? "templates (*.x.md)" : "notes"
-        console.error(`No ${kind} found in ${root}`)
+        log(`No ${kind} found in ${root}`)
         return 1
     }
     const paths = targets.length ? targets : sources.map(note => note.path)
@@ -156,8 +166,8 @@ async function build(
         }
     }
     if (errors.size) {
-        for (const message of errors) console.error(message)
-        console.error(`\n${errors.size} problem(s) found, nothing written`)
+        const summary = `${count(errors.size, "problem")} found, nothing written`
+        log([...errors, "", summary].join("\n"))
         return 1
     }
     const plain = compiled.find(({ source }) => !source.isTemplate)
@@ -168,7 +178,7 @@ async function build(
         )
     }
     if (values.check) {
-        console.error(`${compiled.length} note(s) OK`)
+        log(`${count(compiled.length, "note")} OK`)
         return 0
     }
     if (values.stdout) {
@@ -180,9 +190,8 @@ async function build(
     for (const { source, text } of compiled) {
         if (await writeIfChanged(join(out, source.outputPath), text)) changed++
     }
-    console.error(
-        `Compiled ${compiled.length} note(s) to ${out}, ${changed} changed`
-    )
+    const notes = count(compiled.length, "note")
+    log(`Compiled ${notes} to ${out} | ${count(changed, "change")}`)
     return 0
 }
 

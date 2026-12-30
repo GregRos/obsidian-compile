@@ -12,7 +12,7 @@ obsidian-compile build <vault> <note> --stdout  # print one note
 obsidian-compile watch <vault>                  # compile again on every change
 ```
 
-`watch` takes the same options as `build`, except `--stdout`. It keeps running when there are problems, and stops with Ctrl+C.
+`watch` takes the same options as `build`, except `--stdout`. It keeps running when there are problems, and stops with Ctrl+C. In a terminal, each message replaces the last one. Use `--verbose` to keep them all.
 
 By default, only templates are compiled. A template is a note named `name.x.md`, and its result is written to `name.md` beside it. **An existing `name.md` is overwritten**, so don't edit it by hand. Other notes are never changed, but templates can embed and link to them. If a result's name differs only by case from another note, that's reported as a problem.
 
