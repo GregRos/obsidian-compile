@@ -1,6 +1,6 @@
 {
   "name": "obsidian-compile",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "description": "Compiles Obsidian wikilinks and embeds into plain Markdown.",
   "license": "MIT",
   "author": "Greg Rosenbaum",
@@ -37,6 +37,7 @@
   },
   "packageManager": "yarn@4.18.0",
   "dependencies": {
+    "chokidar": "^6.0.1",
     "mdast-util-from-markdown": "^2.1.0",
     "tinyglobby": "^0.2.17",
     "yaml": "^2.9.1"

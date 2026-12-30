@@ -5,11 +5,14 @@ Compiles Obsidian wikilinks and embeds into plain Markdown. Everything else in y
 ## Command line
 
 ```
-obsidian-compile <vault>                  # compile templates in place
-obsidian-compile <vault> --out <dir>      # compile every note to a folder
-obsidian-compile <vault> --check          # only report problems
-obsidian-compile <vault> <note> --stdout  # print one note
+obsidian-compile build <vault>                  # compile templates in place
+obsidian-compile build <vault> --out <dir>      # compile every note to a folder
+obsidian-compile build <vault> --check          # only report problems
+obsidian-compile build <vault> <note> --stdout  # print one note
+obsidian-compile watch <vault>                  # compile again on every change
 ```
+
+`watch` takes the same options as `build`, except `--stdout`. It keeps running when there are problems, and stops with Ctrl+C.
 
 By default, only templates are compiled. A template is a note named `name.x.md`, and its result is written to `name.md` beside it. **An existing `name.md` is overwritten**, so don't edit it by hand. Other notes are never changed, but templates can embed and link to them. If a result's name differs only by case from another note, that's reported as a problem.
 
