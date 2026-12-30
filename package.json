@@ -30,8 +30,7 @@
     "typecheck": "tsc -p tsconfig.json",
     "test": "vitest run",
     "lint:check": "prettier --check .",
-    "lint:fix": "prettier --write .",
-    "prepack": "yarn build"
+    "lint:fix": "prettier --write ."
   },
   "engines": {
     "node": ">=22"
