@@ -1,6 +1,6 @@
 {
   "name": "obsidian-compile",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Compiles Obsidian wikilinks and embeds into plain Markdown.",
   "license": "MIT",
   "author": "Greg Rosenbaum",
