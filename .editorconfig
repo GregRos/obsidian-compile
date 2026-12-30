@@ -1,0 +1,10 @@
+root = true
+
+[*]
+charset = utf-8
+indent_style = space
+end_of_line = lf
+indent_size = 4
+
+[*.{yml,json,yaml}]
+indent_size = 2

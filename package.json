@@ -1,0 +1,53 @@
+{
+  "name": "obsidian-compile",
+  "version": "0.1.0",
+  "description": "Compiles Obsidian wikilinks and embeds into plain Markdown.",
+  "license": "MIT",
+  "author": "Greg Rosenbaum",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/GregRos/obsidian-compile.git"
+  },
+  "bugs": {
+    "url": "https://github.com/GregRos/obsidian-compile/issues"
+  },
+  "homepage": "https://github.com/GregRos/obsidian-compile#readme",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "bin": "./dist/cli.js",
+  "files": [
+    "dist",
+    "src"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run",
+    "lint:check": "prettier --check .",
+    "lint:fix": "prettier --write .",
+    "prepack": "yarn build"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "packageManager": "yarn@4.18.0",
+  "dependencies": {
+    "mdast-util-from-markdown": "^2.1.0",
+    "tinyglobby": "^0.2.17",
+    "yaml": "^2.9.1"
+  },
+  "devDependencies": {
+    "@types/mdast": "^4.0.4",
+    "@types/node": "^22",
+    "prettier": "^3.10.3",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2"
+  }
+}
